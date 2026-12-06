@@ -5,7 +5,6 @@ on:
   push:
 
 env:
-  # Isi setelah build pertama: lihat daftar defconfig di log langkah "Lihat daftar defconfig"
   DEFCONFIG: "angelica_defconfig"
   BRANCH: dandelion-q-oss
 
@@ -21,18 +20,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libncurses-dev build-essential zip curl git
+          sudo apt-get install -y libncurses5 libtinfo5 || true
 
       - name: Ambil toolchain
         run: |
           git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
 
-      - name: Lihat daftar defconfig
+      - name: Cek compiler
         run: |
-          ls kernel/arch/arm64/configs | grep -iE "dandelion|angelica|blossom|mt6765" || ls kernel/arch/arm64/configs
+          export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+          ls $GITHUB_WORKSPACE/clang/bin | head -n 20 || true
+          clang --version || true
+          which aarch64-linux-gnu-ld aarch64-linux-gnu-elfedit || true
+          clang --target=aarch64-linux-gnu -fstack-protector-strong -c -x c /dev/null -o /dev/null && echo "TES COMPILER OK" || echo "TES COMPILER GAGAL"
 
       - name: Compile
         run: |
-          if [ -z "$DEFCONFIG" ]; then echo "DEFCONFIG masih kosong, isi dulu di atas"; exit 1; fi
           cd kernel
           export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
           export ARCH=arm64
