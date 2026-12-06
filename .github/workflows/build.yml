@@ -6,7 +6,7 @@ on:
 
 env:
   # Isi setelah build pertama: lihat daftar defconfig di log langkah "Lihat daftar defconfig"
-  DEFCONFIG: ""
+  DEFCONFIG: "angelica_defconfig"
   BRANCH: dandelion-q-oss
 
 jobs:
