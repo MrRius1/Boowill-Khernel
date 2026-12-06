@@ -64,6 +64,8 @@ on:
         required: false
         default: "2"
         type: string
+        
+push:
 
 env:
   TZ: "Asia/Jakarta"
