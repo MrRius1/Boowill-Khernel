@@ -1,0 +1,45 @@
+name: Build Kernel
+
+on:
+  workflow_dispatch:
+
+env:
+  # Isi setelah build pertama: lihat daftar defconfig di log langkah "Lihat daftar defconfig"
+  DEFCONFIG: ""
+  BRANCH: dandelion-q-oss
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Ambil source kernel
+        run: |
+          git clone --depth=1 -b $BRANCH https://github.com/MiCode/Xiaomi_Kernel_OpenSource kernel
+
+      - name: Pasang paket
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libncurses-dev build-essential zip curl git
+
+      - name: Ambil toolchain
+        run: |
+          git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
+
+      - name: Lihat daftar defconfig
+        run: |
+          ls kernel/arch/arm64/configs | grep -iE "dandelion|angelica|blossom|mt6765" || ls kernel/arch/arm64/configs
+
+      - name: Compile
+        run: |
+          if [ -z "$DEFCONFIG" ]; then echo "DEFCONFIG masih kosong, isi dulu di atas"; exit 1; fi
+          cd kernel
+          export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+          export ARCH=arm64
+          make O=out $DEFCONFIG
+          make -j$(nproc) O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-kernel
+          path: kernel/out/arch/arm64/boot/
