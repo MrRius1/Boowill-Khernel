@@ -26,18 +26,22 @@ jobs:
         run: |
           git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
 
-      - name: Cek compiler
-        run: |
-          export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
-          ls $GITHUB_WORKSPACE/clang/bin | head -n 20 || true
-          clang --version || true
-          which aarch64-linux-gnu-ld aarch64-linux-gnu-elfedit || true
-          clang --target=aarch64-linux-gnu -fstack-protector-strong -c -x c /dev/null -o /dev/null && echo "TES COMPILER OK" || echo "TES COMPILER GAGAL"
-
       - name: Compile
         run: |
-          cd kernel
           export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+          echo "=== DIAGNOSA COMPILER ==="
+          clang --version 2>&1 | head -n 3
+          which aarch64-linux-gnu-ld aarch64-linux-gnu-elfedit || echo "alat gcc TIDAK ADA"
+          if clang --target=aarch64-linux-gnu -fstack-protector-strong -c -x c /dev/null -o /dev/null; then
+            echo "TES COMPILER OK (Proton Clang)"
+          else
+            echo "TES COMPILER GAGAL, ganti ke clang dari apt"
+            sudo apt-get install -y clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+            export PATH=$(echo "$PATH" | sed "s#$GITHUB_WORKSPACE/clang/bin:##")
+            clang --version 2>&1 | head -n 1
+          fi
+          echo "=== SELESAI DIAGNOSA ==="
+          cd kernel
           export ARCH=arm64
           make O=out $DEFCONFIG
           make -j$(nproc) O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
